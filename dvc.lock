@@ -1,0 +1,94 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: .venv/bin/python scripts/build_reference.py
+    deps:
+    - path: data/raw/mi/MI.data
+      hash: md5
+      md5: ddd158944c1949fcf5f89cf1400fdfee
+      size: 452341
+    - path: scripts/build_reference.py
+      hash: md5
+      md5: 9c3581bb1cb16fc54fc23f4a47fb9221
+      size: 1000
+    - path: src/mi_mortality
+      hash: md5
+      md5: fa3539d049e5163cd755dcb2e600ab0c.dir
+      size: 21949
+      nfiles: 8
+    outs:
+    - path: artifacts/reference_stats.json
+      hash: md5
+      md5: d871833d57276a5997a957bc63957028
+      size: 41251
+    - path: artifacts/reference_train.csv
+      hash: md5
+      md5: a78e0c39e7d370d12ff2961c5f0c31bc
+      size: 621671
+  train:
+    cmd: .venv/bin/python scripts/train.py --no-mlflow --metrics-out 
+      reports/train_metrics.json
+    deps:
+    - path: artifacts/hw1_metadata.json
+      hash: md5
+      md5: f59040ded3e4f356cea73ee0d410898e
+      size: 9843
+    - path: data/raw/mi/MI.data
+      hash: md5
+      md5: ddd158944c1949fcf5f89cf1400fdfee
+      size: 452341
+    - path: scripts/train.py
+      hash: md5
+      md5: f8b484af9ec317c056530b12b2663699
+      size: 10828
+    - path: src/mi_mortality
+      hash: md5
+      md5: fa3539d049e5163cd755dcb2e600ab0c.dir
+      size: 21949
+      nfiles: 8
+    outs:
+    - path: models/mi_mortality_metadata.json
+      hash: md5
+      md5: 8eb05a7085e8f730dc0b74059a7b0811
+      size: 9843
+    - path: models/mi_mortality_model.joblib
+      hash: md5
+      md5: 096ae7d8bb666dba72bf3ecb3f053fc4
+      size: 937292
+    - path: reports/train_metrics.json
+      hash: md5
+      md5: 4ca356e3242320fb7985aa47c9ec288c
+      size: 489
+  evaluate:
+    cmd: .venv/bin/python scripts/evaluate.py
+    deps:
+    - path: data/raw/mi/MI.data
+      hash: md5
+      md5: ddd158944c1949fcf5f89cf1400fdfee
+      size: 452341
+    - path: models/mi_mortality_metadata.json
+      hash: md5
+      md5: 8eb05a7085e8f730dc0b74059a7b0811
+      size: 9843
+    - path: models/mi_mortality_model.joblib
+      hash: md5
+      md5: 096ae7d8bb666dba72bf3ecb3f053fc4
+      size: 937292
+    - path: scripts/evaluate.py
+      hash: md5
+      md5: d40a5e42c01d193197d00353d3799c21
+      size: 3144
+    - path: src/mi_mortality
+      hash: md5
+      md5: fa3539d049e5163cd755dcb2e600ab0c.dir
+      size: 21949
+      nfiles: 8
+    outs:
+    - path: reports/final_metrics.csv
+      hash: md5
+      md5: 43eaa4b0f0e31d985df74e0902460ecd
+      size: 176
+    - path: reports/final_metrics.json
+      hash: md5
+      md5: 4c139f20e42387feb652aed2cc17c8c6
+      size: 1106

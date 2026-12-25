@@ -1,0 +1,38 @@
+{
+  "timestamp_utc": "2026-12-23T21:40:19.213897+00:00",
+  "reason": "scheduled retrain verification (baseline data, accepted gate, promote path test)",
+  "data": "/Users/duckyfromspace/Desktop/misis/mlops/hw2/data/raw/mi/MI.data",
+  "feedback_csv": null,
+  "extra_feedback_rows": 0,
+  "model": "Voting (soft)",
+  "decision_threshold": 0.5,
+  "new_metrics": {
+    "F1": 0.5957446808510638,
+    "ROC-AUC": 0.8974358974358975,
+    "PR-AUC": 0.7095629701247432,
+    "Accuracy": 0.888235294117647,
+    "Precision": 0.7,
+    "Recall": 0.5185185185185185
+  },
+  "baseline_metrics": {
+    "F1": 0.5957446808510638,
+    "ROC-AUC": 0.8974358974358975,
+    "PR-AUC": 0.7095629701247432,
+    "Accuracy": 0.888235294117647,
+    "Precision": 0.7,
+    "Recall": 0.5185185185185185
+  },
+  "gate": {
+    "max_f1_drop": 0.02,
+    "max_roc_auc_drop": 0.01,
+    "f1_ok": true,
+    "roc_auc_ok": true,
+    "accepted": true
+  },
+  "accepted": true,
+  "promoted": true,
+  "candidate_model": "/private/var/folders/8s/ghlzcqhd2g72vvqwkmkt_j580000gn/T/mi_rt.3MieuM/cand_acc.joblib",
+  "mlflow_run_id": "5ec6e87612c8479f8db6aa7bda6a1b63",
+  "production_model_path": "/Users/duckyfromspace/Desktop/misis/mlops/hw2/models/mi_mortality_model.joblib",
+  "production_metadata_path": "/Users/duckyfromspace/Desktop/misis/mlops/hw2/models/mi_mortality_metadata.json"
+}

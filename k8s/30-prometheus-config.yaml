@@ -1,0 +1,91 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: mi-mortality
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 5s
+      evaluation_interval: 5s
+    rule_files:
+      - /etc/prometheus/alerts.yml
+    scrape_configs:
+      - job_name: mi-mortality-api
+        metrics_path: /metrics
+        static_configs:
+          - targets: ["mi-mortality-api:8000"]
+      - job_name: prometheus
+        static_configs:
+          - targets: ["localhost:9090"]
+  alerts.yml: |
+    groups:
+      - name: mi-mortality-service
+        rules:
+          - alert: MIMortalityAPIDown
+            expr: up{job="mi-mortality-api"} == 0
+            for: 30s
+            labels:
+              severity: critical
+            annotations:
+              summary: "MI mortality API is down"
+              description: "Prometheus cannot scrape mi-mortality-api for more than 30 seconds."
+
+          - alert: MIMortalityHighErrorRate
+            expr: |
+              (
+                sum(rate(mi_requests_total{status=~"5.."}[2m]))
+                or vector(0)
+              )
+              /
+              clamp_min(sum(rate(mi_requests_total[2m])), 1e-9)
+              > 0.05
+            for: 1m
+            labels:
+              severity: critical
+            annotations:
+              summary: "MI mortality API error rate > 5%"
+              description: "5xx error share exceeded 5% over the last 2 minutes."
+
+          - alert: MIMortalityHighLatencyP95
+            expr: |
+              histogram_quantile(
+                0.95,
+                sum(rate(mi_request_duration_seconds_bucket{endpoint="/predict"}[2m])) by (le)
+              ) > 0.5
+            for: 2m
+            labels:
+              severity: warning
+            annotations:
+              summary: "MI mortality API p95 latency > 500 ms"
+              description: "Prediction latency p95 exceeded 500 ms for 2 minutes."
+
+          - alert: MIMortalityDataDriftDetected
+            expr: mi_drift_detected == 1 and mi_drift_window_rows >= 100
+            for: 1m
+            labels:
+              severity: warning
+              retrain_candidate: "true"
+            annotations:
+              summary: "Data drift detected in prediction stream"
+              description: "At least one feature has PSI >= 0.25 or >= 20% of features have moderate drift (0.10 <= PSI < 0.25)."
+
+          - alert: MIMortalityHighMaxPSI
+            expr: mi_drift_max_psi > 0.25
+            for: 1m
+            labels:
+              severity: warning
+              retrain_candidate: "true"
+            annotations:
+              summary: "Max feature PSI > 0.25"
+              description: "Feature {{ $labels.instance }} stream has significant PSI drift; inspect /drift/summary."
+
+          - alert: MIMortalityLowFeedbackF1
+            expr: mi_feedback_labeled_total >= 100 and mi_feedback_f1 < 0.5457
+            for: 5m
+            labels:
+              severity: warning
+              retrain_candidate: "true"
+            annotations:
+              summary: "Rolling feedback F1 dropped below baseline - 0.05"
+              description: "F1 on the last matched feedback labels (rolling window up to 200, at least 100 labels) fell below 0.5457 (test baseline F1 0.5957 minus 0.05). Schedule retraining and run the quality gate."

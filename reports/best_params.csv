@@ -1,0 +1,6 @@
+Модель,C,class_weight,max_depth,max_features,min_samples_leaf,n_estimators,l2_regularization,learning_rate,max_iter,max_leaf_nodes,colsample_bytree,min_child_weight,reg_lambda,subsample,min_child_samples,num_leaves
+LogReg,0.2162,balanced,,,,,,,,,,,,,,
+RandomForest,,balanced_subsample,14.0,sqrt,7.0,306.0,,,,,,,,,,
+HistGB,,,,0.861,37.0,,0.4014,0.0231,443.0,16.0,,,,,,
+XGBoost,,,3.0,,,509.0,,0.0662,,,0.6559,4.0,0.1155,0.9527,,
+LightGBM,,,4.0,,,459.0,,0.0532,,,0.8777,,8.693,0.9325,14.0,43.0

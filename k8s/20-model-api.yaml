@@ -1,0 +1,102 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mi-mortality-api
+  namespace: mi-mortality
+  labels:
+    app: mi-mortality-api
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: mi-mortality-api
+  template:
+    metadata:
+      labels:
+        app: mi-mortality-api
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: api
+          image: mi-mortality-api:1.0.1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          env:
+            - name: MODEL_PATH
+              value: /app/models/mi_mortality_model.joblib
+            - name: MODEL_META_PATH
+              value: /app/models/mi_mortality_metadata.json
+            - name: REFERENCE_STATS_PATH
+              value: /app/artifacts/reference_stats.json
+            - name: REFERENCE_TRAIN_PATH
+              value: /app/artifacts/reference_train.csv
+            - name: DECISION_THRESHOLD
+              value: "0.5"
+            - name: DRIFT_WINDOW_SIZE
+              value: "200"
+            - name: DRIFT_MIN_WINDOW
+              value: "100"
+            - name: FEEDBACK_WINDOW_SIZE
+              value: "200"
+            - name: MAX_TRACKED_PREDICTIONS
+              value: "5000"
+            - name: PREDICTION_LOG_PATH
+              value: /data/predictions.jsonl
+            - name: FEEDBACK_LOG_PATH
+              value: /data/feedback.jsonl
+            - name: MODEL_VERSION
+              value: hw1-voting-soft-0.5
+            - name: LOG_LEVEL
+              value: INFO
+          volumeMounts:
+            - name: model-data
+              mountPath: /data
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 12
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 1000m
+              memory: 1Gi
+      volumes:
+        - name: model-data
+          persistentVolumeClaim:
+            claimName: model-data-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mi-mortality-api
+  namespace: mi-mortality
+  labels:
+    app: mi-mortality-api
+spec:
+  type: NodePort
+  selector:
+    app: mi-mortality-api
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+      nodePort: 30800

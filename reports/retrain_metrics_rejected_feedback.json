@@ -1,0 +1,36 @@
+{
+  "timestamp_utc": "2026-12-23T21:40:14.933962+00:00",
+  "reason": "manual retrain after simulated drift + feedback",
+  "data": "/Users/duckyfromspace/Desktop/misis/mlops/hw2/data/raw/mi/MI.data",
+  "feedback_csv": "/private/var/folders/8s/ghlzcqhd2g72vvqwkmkt_j580000gn/T/mi_rt.3MieuM/retrain_feedback.csv",
+  "extra_feedback_rows": 20,
+  "model": "Voting (soft)",
+  "decision_threshold": 0.5,
+  "new_metrics": {
+    "F1": 0.4948453608247423,
+    "ROC-AUC": 0.8556721056721057,
+    "PR-AUC": 0.5956832631289282,
+    "Accuracy": 0.8558823529411764,
+    "Precision": 0.5581395348837209,
+    "Recall": 0.4444444444444444
+  },
+  "baseline_metrics": {
+    "F1": 0.5957446808510638,
+    "ROC-AUC": 0.8974358974358975,
+    "PR-AUC": 0.7095629701247432,
+    "Accuracy": 0.888235294117647,
+    "Precision": 0.7,
+    "Recall": 0.5185185185185185
+  },
+  "gate": {
+    "max_f1_drop": 0.02,
+    "max_roc_auc_drop": 0.01,
+    "f1_ok": false,
+    "roc_auc_ok": false,
+    "accepted": false
+  },
+  "accepted": false,
+  "promoted": false,
+  "candidate_model": "/private/var/folders/8s/ghlzcqhd2g72vvqwkmkt_j580000gn/T/mi_rt.3MieuM/cand_rej.joblib",
+  "mlflow_run_id": "feacbb22fcf84aa0a9d8740d948db69f"
+}

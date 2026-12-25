@@ -1,0 +1,13 @@
+FROM python:3.13-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    MLFLOW_DISABLE_AGENT_HINT=1
+
+RUN pip install --no-cache-dir mlflow==3.18.2
+
+RUN mkdir -p /mlflow/artifacts
+
+EXPOSE 5000
+
+CMD ["mlflow", "server", "--host", "0.0.0.0", "--port", "5000", "--workers", "1", "--backend-store-uri", "sqlite:////mlflow/mlflow.db", "--artifacts-destination", "/mlflow/artifacts", "--serve-artifacts", "--allowed-hosts", "*", "--cors-allowed-origins", "*"]

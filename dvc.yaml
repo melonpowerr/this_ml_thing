@@ -1,0 +1,41 @@
+stages:
+  prepare:
+    desc: "Build reference statistics for API defaults and drift baseline"
+    cmd: .venv/bin/python scripts/build_reference.py
+    deps:
+      - data/raw/mi/MI.data
+      - src/mi_mortality
+      - scripts/build_reference.py
+    outs:
+      - artifacts/reference_stats.json
+      - artifacts/reference_train.csv
+
+  train:
+    desc: "Train final soft-voting ensemble with fixed hw1 params"
+    cmd: .venv/bin/python scripts/train.py --no-mlflow --metrics-out reports/train_metrics.json
+    deps:
+      - data/raw/mi/MI.data
+      - artifacts/hw1_metadata.json
+      - src/mi_mortality
+      - scripts/train.py
+    outs:
+      - models/mi_mortality_model.joblib
+      - models/mi_mortality_metadata.json
+    metrics:
+      - reports/train_metrics.json:
+          cache: false
+
+  evaluate:
+    desc: "Evaluate saved model on held-out test split and fix final metrics"
+    cmd: .venv/bin/python scripts/evaluate.py
+    deps:
+      - data/raw/mi/MI.data
+      - models/mi_mortality_model.joblib
+      - models/mi_mortality_metadata.json
+      - src/mi_mortality
+      - scripts/evaluate.py
+    metrics:
+      - reports/final_metrics.json:
+          cache: false
+      - reports/final_metrics.csv:
+          cache: false

@@ -1,0 +1,391 @@
+{
+  "project": "Myocardial infarction lethal outcome prediction",
+  "task": "binary classification",
+  "target": "death = (LET_IS > 0), 1 = lethal outcome",
+  "dataset": {
+    "name": "Myocardial infarction complications",
+    "id": 579,
+    "url": "https://archive.ics.uci.edu/dataset/579/myocardial+infarction+complications",
+    "local_file": "data/raw/mi/MI.data",
+    "sha256": "d3bf6a8cc162f592a7376c7238b8f92b97a529ac6be6f461095b9071ec1647a4",
+    "raw_shape": [
+      1700,
+      124
+    ],
+    "rows_after_cleaning": 1700,
+    "columns_after_cleaning": 110,
+    "positive_rate": 0.15941176470588236
+  },
+  "random_state": 42,
+  "test_size": 0.2,
+  "cv": "StratifiedKFold(n_splits=5, shuffle=True, random_state=42)",
+  "sampling": "SMOTE(k_neighbors=5) only on training folds inside imblearn Pipeline",
+  "preprocessing": {
+    "dropped_columns": [
+      "ID",
+      "KFK_BLOOD",
+      "IBS_NASL",
+      "S_AD_KBRIG",
+      "D_AD_KBRIG",
+      "FIBR_PREDS",
+      "PREDS_TAH",
+      "JELUD_TAH",
+      "FIBR_JELUD",
+      "A_V_BLOK",
+      "OTEK_LANC",
+      "RAZRIV",
+      "DRESSLER",
+      "ZSN",
+      "REC_IM",
+      "P_IM_STEN"
+    ],
+    "leakage_columns": [
+      "FIBR_PREDS",
+      "PREDS_TAH",
+      "JELUD_TAH",
+      "FIBR_JELUD",
+      "A_V_BLOK",
+      "OTEK_LANC",
+      "RAZRIV",
+      "DRESSLER",
+      "ZSN",
+      "REC_IM",
+      "P_IM_STEN"
+    ],
+    "bp_zero_fixed_to_nan": [
+      "S_AD_KBRIG",
+      "D_AD_KBRIG",
+      "S_AD_ORIT",
+      "D_AD_ORIT"
+    ],
+    "feature_engineering": {
+      "pulse_pressure": "S_AD_ORIT - D_AD_ORIT",
+      "ast_alt_ratio": "AST_BLOOD / ALT_BLOOD"
+    },
+    "log1p_features": [
+      "ALT_BLOOD",
+      "AST_BLOOD",
+      "L_BLOOD",
+      "ROE",
+      "ast_alt_ratio"
+    ],
+    "numeric_features": [
+      "AGE",
+      "S_AD_ORIT",
+      "D_AD_ORIT",
+      "K_BLOOD",
+      "Na_BLOOD",
+      "pulse_pressure",
+      "ALT_BLOOD",
+      "AST_BLOOD",
+      "L_BLOOD",
+      "ROE",
+      "ast_alt_ratio"
+    ],
+    "categorical_features": [
+      "SEX",
+      "INF_ANAM",
+      "STENOK_AN",
+      "FK_STENOK",
+      "IBS_POST",
+      "GB",
+      "SIM_GIPERT",
+      "DLIT_AG",
+      "ZSN_A",
+      "nr11",
+      "nr01",
+      "nr02",
+      "nr03",
+      "nr04",
+      "nr07",
+      "nr08",
+      "np01",
+      "np04",
+      "np05",
+      "np07",
+      "np08",
+      "np09",
+      "np10",
+      "endocr_01",
+      "endocr_02",
+      "endocr_03",
+      "zab_leg_01",
+      "zab_leg_02",
+      "zab_leg_03",
+      "zab_leg_04",
+      "zab_leg_06",
+      "O_L_POST",
+      "K_SH_POST",
+      "MP_TP_POST",
+      "SVT_POST",
+      "GT_POST",
+      "FIB_G_POST",
+      "ant_im",
+      "lat_im",
+      "inf_im",
+      "post_im",
+      "IM_PG_P",
+      "ritm_ecg_p_01",
+      "ritm_ecg_p_02",
+      "ritm_ecg_p_04",
+      "ritm_ecg_p_06",
+      "ritm_ecg_p_07",
+      "ritm_ecg_p_08",
+      "n_r_ecg_p_01",
+      "n_r_ecg_p_02",
+      "n_r_ecg_p_03",
+      "n_r_ecg_p_04",
+      "n_r_ecg_p_05",
+      "n_r_ecg_p_06",
+      "n_r_ecg_p_08",
+      "n_r_ecg_p_09",
+      "n_r_ecg_p_10",
+      "n_p_ecg_p_01",
+      "n_p_ecg_p_03",
+      "n_p_ecg_p_04",
+      "n_p_ecg_p_05",
+      "n_p_ecg_p_06",
+      "n_p_ecg_p_07",
+      "n_p_ecg_p_08",
+      "n_p_ecg_p_09",
+      "n_p_ecg_p_10",
+      "n_p_ecg_p_11",
+      "n_p_ecg_p_12",
+      "fibr_ter_01",
+      "fibr_ter_02",
+      "fibr_ter_03",
+      "fibr_ter_05",
+      "fibr_ter_06",
+      "fibr_ter_07",
+      "fibr_ter_08",
+      "GIPO_K",
+      "GIPER_Na",
+      "TIME_B_S",
+      "R_AB_1_n",
+      "R_AB_2_n",
+      "R_AB_3_n",
+      "NA_KB",
+      "NOT_NA_KB",
+      "LID_KB",
+      "NITR_S",
+      "NA_R_1_n",
+      "NA_R_2_n",
+      "NA_R_3_n",
+      "NOT_NA_1_n",
+      "NOT_NA_2_n",
+      "NOT_NA_3_n",
+      "LID_S_n",
+      "B_BLOK_S_n",
+      "ANT_CA_S_n",
+      "GEPAR_S_n",
+      "ASP_S_n",
+      "TIKL_S_n",
+      "TRENT_S_n"
+    ]
+  },
+  "candidate_models": {
+    "LogReg": {
+      "best_params": {
+        "C": 0.2162,
+        "class_weight": "balanced"
+      },
+      "cv_metrics": {
+        "Модель": "LogReg",
+        "CV F1": 0.5857160273781605,
+        "CV F1 std": 0.01701041389801326,
+        "CV ROC-AUC": 0.881816456861755,
+        "CV PR-AUC": 0.6426127025007224,
+        "CV accuracy": 0.8367647058823529,
+        "CV precision": 0.49326552830059145,
+        "CV recall": 0.723784355179704
+      }
+    },
+    "RandomForest": {
+      "best_params": {
+        "class_weight": "balanced_subsample",
+        "max_depth": 14,
+        "max_features": "sqrt",
+        "min_samples_leaf": 7,
+        "n_estimators": 306
+      },
+      "cv_metrics": {
+        "Модель": "RandomForest",
+        "CV F1": 0.4317720241387704,
+        "CV F1 std": 0.05717690781191926,
+        "CV ROC-AUC": 0.8713324470458623,
+        "CV PR-AUC": 0.6234433801394188,
+        "CV accuracy": 0.8720588235294118,
+        "CV precision": 0.7480701754385966,
+        "CV recall": 0.304122621564482
+      }
+    },
+    "HistGB": {
+      "best_params": {
+        "l2_regularization": 0.4014,
+        "learning_rate": 0.0231,
+        "max_features": 0.861,
+        "max_iter": 443,
+        "max_leaf_nodes": 16,
+        "min_samples_leaf": 37
+      },
+      "cv_metrics": {
+        "Модель": "HistGB",
+        "CV F1": 0.5713591784388847,
+        "CV F1 std": 0.057332106655756714,
+        "CV ROC-AUC": 0.8971825549730656,
+        "CV PR-AUC": 0.6749907183248399,
+        "CV accuracy": 0.8867647058823529,
+        "CV precision": 0.7225863678804856,
+        "CV recall": 0.4751585623678647
+      }
+    },
+    "XGBoost": {
+      "best_params": {
+        "colsample_bytree": 0.6559,
+        "learning_rate": 0.0662,
+        "max_depth": 3,
+        "min_child_weight": 4,
+        "n_estimators": 509,
+        "reg_lambda": 0.1155,
+        "subsample": 0.9527
+      },
+      "cv_metrics": {
+        "Модель": "XGBoost",
+        "CV F1": 0.6044737484737485,
+        "CV F1 std": 0.01659898883750242,
+        "CV ROC-AUC": 0.8923559163332966,
+        "CV PR-AUC": 0.6690858766945901,
+        "CV accuracy": 0.8911764705882353,
+        "CV precision": 0.7230931855500821,
+        "CV recall": 0.5209302325581395
+      }
+    },
+    "LightGBM": {
+      "best_params": {
+        "colsample_bytree": 0.8777,
+        "learning_rate": 0.0532,
+        "max_depth": 4,
+        "min_child_samples": 14,
+        "n_estimators": 459,
+        "num_leaves": 43,
+        "reg_lambda": 8.693,
+        "subsample": 0.9325
+      },
+      "cv_metrics": {
+        "Модель": "LightGBM",
+        "CV F1": 0.6062462663508085,
+        "CV F1 std": 0.041384198429568225,
+        "CV ROC-AUC": 0.9002338328256455,
+        "CV PR-AUC": 0.6841622485070555,
+        "CV accuracy": 0.8926470588235293,
+        "CV precision": 0.7309650523443627,
+        "CV recall": 0.521353065539112
+      }
+    }
+  },
+  "ensemble": {
+    "type": "VotingClassifier(voting='soft')",
+    "components": [
+      "LogReg",
+      "XGBoost",
+      "LightGBM",
+      "HistGB"
+    ],
+    "cv_metrics": {
+      "Модель": "Voting (soft)",
+      "CV F1": 0.6401498493410445,
+      "CV F1 std": 0.041787094953380094,
+      "CV ROC-AUC": 0.9003695557176311,
+      "CV PR-AUC": 0.6819360926123927,
+      "CV accuracy": 0.8948529411764706,
+      "CV precision": 0.707720046249458,
+      "CV recall": 0.5857293868921776
+    }
+  },
+  "final_model": "Voting (soft)",
+  "decision_threshold_default": 0.5,
+  "decision_threshold_oof": 0.4149999999999999,
+  "metrics_test_threshold_0.5": {
+    "F1": 0.5957446808510638,
+    "ROC-AUC": 0.8974358974358975,
+    "PR-AUC": 0.7095629701247432,
+    "Accuracy": 0.888235294117647,
+    "Precision": 0.7,
+    "Recall": 0.5185185185185185
+  },
+  "metrics_test_threshold_oof": {
+    "F1": 0.5961538461538461,
+    "ROC-AUC": 0.8974358974358975,
+    "PR-AUC": 0.7095629701247432,
+    "Accuracy": 0.8764705882352941,
+    "Precision": 0.62,
+    "Recall": 0.5740740740740741
+  },
+  "test_metrics_all_models": [
+    {
+      "Модель": "XGBoost",
+      "Test F1": 0.6,
+      "Test ROC-AUC": 0.898989898989899,
+      "Test PR-AUC": 0.709626266240531,
+      "Test Accuracy": 0.8941176470588236,
+      "Test Precision": 0.75,
+      "Test Recall": 0.5
+    },
+    {
+      "Модель": "Voting (soft)",
+      "Test F1": 0.5957446808510638,
+      "Test ROC-AUC": 0.8974358974358975,
+      "Test PR-AUC": 0.7095629701247432,
+      "Test Accuracy": 0.888235294117647,
+      "Test Precision": 0.7,
+      "Test Recall": 0.5185185185185185
+    },
+    {
+      "Модель": "LogReg",
+      "Test F1": 0.5801526717557252,
+      "Test ROC-AUC": 0.874902874902875,
+      "Test PR-AUC": 0.6544613373859348,
+      "Test Accuracy": 0.8382352941176471,
+      "Test Precision": 0.4935064935064935,
+      "Test Recall": 0.7037037037037037
+    },
+    {
+      "Модель": "LightGBM",
+      "Test F1": 0.5747126436781609,
+      "Test ROC-AUC": 0.89005439005439,
+      "Test PR-AUC": 0.6970704532136389,
+      "Test Accuracy": 0.8911764705882353,
+      "Test Precision": 0.7575757575757576,
+      "Test Recall": 0.46296296296296297
+    },
+    {
+      "Модель": "RandomForest",
+      "Test F1": 0.5569620253164557,
+      "Test ROC-AUC": 0.8606578606578607,
+      "Test PR-AUC": 0.6882583712239465,
+      "Test Accuracy": 0.8970588235294118,
+      "Test Precision": 0.88,
+      "Test Recall": 0.4074074074074074
+    },
+    {
+      "Модель": "HistGB",
+      "Test F1": 0.5348837209302325,
+      "Test ROC-AUC": 0.8896011396011396,
+      "Test PR-AUC": 0.673401698404744,
+      "Test Accuracy": 0.8823529411764706,
+      "Test Precision": 0.71875,
+      "Test Recall": 0.42592592592592593
+    }
+  ],
+  "versions": {
+    "python": "3.13.13",
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "scikit-learn": "1.10.0",
+    "imbalanced-learn": "0.14.2",
+    "xgboost": "3.4.1",
+    "lightgbm": "4.7.0",
+    "matplotlib": "3.11.2",
+    "seaborn": "0.13.2"
+  }
+}
