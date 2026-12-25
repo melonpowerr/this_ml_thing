@@ -1,9 +1,6 @@
-# MI Mortality MLOps — ДЗ 2
+# MI Mortality MLOps – ДЗ 2
 
-Сервис прогнозирования летального исхода при инфаркте миокарда на базе модели из `hw1.ipynb`:
-финальные метрики, DVC-пайплайн, MLflow (эксперименты + реестр моделей), Docker-образ, развёртывание в
-Kubernetes, мониторинг (Prometheus + Grafana: логи предсказаний, задержки, ошибки, дрейф
-данных, обратная связь) и сценарий переобучения.
+Сервис прогнозирует летальный исход при инфаркте миокарда. В основе модель из `hw1.ipynb`. В проекте собраны финальные метрики, DVC-пайплайн, MLflow, Docker-образ, развёртывание в Kubernetes и мониторинг. Есть логи предсказаний, задержки, ошибки, дрейф данных и обратная связь. Отдельно описан сценарий переобучения.
 
 ## Архитектура
 
@@ -28,13 +25,7 @@ Kubernetes, мониторинг (Prometheus + Grafana: логи предска�
 
 ## Финальная модель и метрики
 
-- Модель: `VotingClassifier(voting="soft")` из LogReg + XGBoost + LightGBM + HistGB с лучшими
-  параметрами из ДЗ 1.
-- Порог классификации: `0.5`.
-- Признаки: 109 (107 исходных + 2 производных `pulse_pressure`, `ast_alt_ratio`), target `death = (LET_IS > 0)`.
-- Hold-out тест: 340 строк, 54 positive.
-- SHA-256 production-модели:
-  `bc1dde0fd081f0aeecf2a7c6c861b9831fe55eccbf8f7bbf61f8d0456d2cb01e`.
+В основе лежит `VotingClassifier(voting="soft")`. В ансамбль входят LogReg, XGBoost, LightGBM и HistGB. Лучшие параметры взяты из ДЗ 1. Порог классификации равен `0.5`. Признаков 109, из них 107 исходных и 2 производных, `pulse_pressure` и `ast_alt_ratio`. Целевая переменная – `death = (LET_IS > 0)`. Hold-out тест содержит 340 строк, положительных случаев 54. SHA-256 production-модели – `bc1dde0fd081f0aeecf2a7c6c861b9831fe55eccbf8f7bbf61f8d0456d2cb01e`.
 
 | Метрика | Значение |
 |---|---:|
@@ -45,8 +36,7 @@ Kubernetes, мониторинг (Prometheus + Grafana: логи предска�
 | Precision | 0.7 |
 | Recall | 0.5185185185185185 |
 
-Метрики зафиксированы в `reports/final_metrics.json` / `reports/final_metrics.csv`; `scripts/evaluate.py`
-проверяет совпадение с метаданными (`matches_metadata_threshold_0.5: true`).
+Значения сохранены в `reports/final_metrics.json` и `reports/final_metrics.csv`. Скрипт `scripts/evaluate.py` сверяет их с метаданными. Флаг `matches_metadata_threshold_0.5` равен `true`.
 
 ## Структура проекта
 
@@ -78,12 +68,11 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-mlops.txt
 ```
 
-Для запуска только API/Docker достаточно `requirements-serve.txt`.
+Для запуска только API и Docker достаточно `requirements-serve.txt`.
 
 ## DVC
 
-DVC инициализирован с `--no-scm` (каталог не является git-репозиторием), remote — локальный
-`../dvc_remote` (`.dvc/config`).
+Репозиторий версионируется через Git. Remote DVC локальный, путь `../dvc_remote` прописан в `.dvc/config`. Git хранит код, `dvc.yaml`, `dvc.lock`, `.dvc/config` и `data/raw/mi/MI.data.dvc`. Данные и кэш лежат в DVC.
 
 ```bash
 .venv/bin/dvc remote list          # local -> ../dvc_remote
@@ -94,38 +83,30 @@ DVC инициализирован с `--no-scm` (каталог не являе
 .venv/bin/python scripts/evaluate.py
 ```
 
+Стадии пайплайна описаны в `dvc.yaml`.
 
-Стадии (`dvc.yaml`):
+1. `prepare` создаёт `artifacts/reference_stats.json` и `artifacts/reference_train.csv`.
+2. `train` запускает `scripts/train.py --no-mlflow` и получает `models/mi_mortality_model.joblib`, `models/mi_mortality_metadata.json` и `reports/train_metrics.json`.
+3. `evaluate` формирует `reports/final_metrics.json` и `reports/final_metrics.csv`.
 
-1. `prepare` → `artifacts/reference_stats.json`, `artifacts/reference_train.csv`.
-2. `train` (`scripts/train.py --no-mlflow`) → `models/mi_mortality_model.joblib`,
-   `models/mi_mortality_metadata.json`, `reports/train_metrics.json`.
-3. `evaluate` → `reports/final_metrics.json`, `reports/final_metrics.csv`.
+Исходные данные `data/raw/mi/MI.data` и графики `reports/figures/` тоже взяты под DVC. Для них есть `*.dvc` файлы. Логи и feedback лежат в `data/logs/` и `data/feedback/`. Эти каталоги исключены через `.dvcignore`.
 
-Под DVC также взяты исходные данные `data/raw/mi/MI.data` и графики `reports/figures/`
-(`*.dvc` файлы). Логи и feedback (`data/logs/`, `data/feedback/`) исключены через `.dvcignore`.
+## Полный запуск после перезапуска или сброса Docker Desktop
 
-## Полный запуск после перезапуска / сброса Docker Desktop
-
-Docker Desktop Kubernetes хранит namespace/PVC/образы внутри своего кластера: после его пересоздания
-нужно заново применить манифесты.
+Docker Desktop Kubernetes хранит namespace, PVC и образы внутри своего кластера. После пересоздания кластера манифесты нужно применить заново.
 
 ```bash
-
 kubectl config get-contexts
 kubectl config use-context docker-desktop
 
-
 docker build -t mi-mortality-api:1.0.1 -f Dockerfile .
 docker build -t mi-mlflow:latest -f Dockerfile.mlflow .
-
 
 kubectl apply -f k8s/
 kubectl -n mi-mortality rollout status deployment/mlflow --timeout=120s
 kubectl -n mi-mortality rollout status deployment/mi-mortality-api --timeout=120s
 kubectl -n mi-mortality rollout status deployment/prometheus --timeout=120s
 kubectl -n mi-mortality rollout status deployment/grafana --timeout=120s
-
 
 kubectl -n mi-mortality port-forward svc/mlflow          15000:5000 &
 kubectl -n mi-mortality port-forward svc/mi-mortality-api 18000:8000 &
@@ -148,40 +129,30 @@ c.set_registered_model_alias("mi_mortality_voting", "champion", v.version)
 print("champion ->", v.version)
 PY
 
-
 curl -s http://127.0.0.1:18000/health
 curl -s http://127.0.0.1:15000/health
 curl -s http://127.0.0.1:19090/-/ready
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:13000/api/health
 ```
 
-После MLflow-логирования `reports/train_metrics.json` содержит дополнительные поля, и DVC может
-считать его изменённым; `.venv/bin/dvc repro` возвращает канонический файл стадии `train`.
-Проверка переобучения (`retrain.py`) и сбор feedback.
-Пошаговая инструкция запуска и проверки всего стека.
+После запуска `scripts/train.py` с MLflow файл `reports/train_metrics.json` получает дополнительные поля. DVC может считать его изменённым. Команда `.venv/bin/dvc repro` возвращает канонический файл стадии `train`.
 
 ## MLflow
 
-В кластере развёрнут MLflow server (`k8s/10-mlflow.yaml`): backend store SQLite `/mlflow/mlflow.db`,
-артефакты `/mlflow/artifacts`, всё на PVC `mlflow-pvc`.
+В кластере развёрнут MLflow server из `k8s/10-mlflow.yaml`. Backend store – SQLite в `/mlflow/mlflow.db`. Артефакты лежат в `/mlflow/artifacts`. Оба каталога размещены на PVC `mlflow-pvc`.
 
 ```bash
 kubectl -n mi-mortality port-forward svc/mlflow 15000:5000
 # UI: http://127.0.0.1:15000
 ```
 
-Эксперименты и зарегистрированная модель:
+Эксперименты и зарегистрированная модель.
 
-- `mi_mortality` — финальная модель (`scripts/train.py`): параметры компонентов, test/CV-метрики,
-  артефакты `joblib_model`, `metadata`, `metrics` и `pyfunc`-модель (`JoblibVotingModel` +
-  `code_paths=src/mi_mortality`, загружается без ручного `PYTHONPATH`).
-- `mi_mortality_experiments` — 6 кандидатов и Voting soft (`scripts/run_experiments.py`),
-  сравнение сохранено в `reports/experiments_mlflow_runs.json`.
-- `mi_mortality_retraining` — запуски `scripts/retrain.py` (новые/базовые метрики, gate, feedback-строки,
-  артефакт кандидата).
-- Registered model `mi_mortality_voting`: в текущем (пересозданном) кластере активна версия 1 в
-  статусе `READY`, алиас `champion` указывает на неё. Повторный запуск `scripts/train.py` создаёт
-  следующую версию. Загрузка:
+- `mi_mortality` – финальная модель из `scripts/train.py`. В run пишутся параметры компонентов, test- и CV-метрики, артефакты `joblib_model`, `metadata`, `metrics` и pyfunc-модель `JoblibVotingModel`. Код модели лежит в `code_paths=src/mi_mortality`, поэтому pyfunc загружается без ручного `PYTHONPATH`.
+- `mi_mortality_experiments` – 6 кандидатов и Voting soft из `scripts/run_experiments.py`. Сравнение сохранено в `reports/experiments_mlflow_runs.json`.
+- `mi_mortality_retraining` – запуски `scripts/retrain.py`. В run пишутся новые и базовые метрики, gate, число feedback-строк и артефакт кандидата.
+
+Зарегистрированная модель называется `mi_mortality_voting`. В текущем кластере активна версия 1 в статусе `READY`, алиас `champion` указывает на неё. Повторный запуск `scripts/train.py` создаст следующую версию. Загрузка выглядит так.
 
 ```python
 import mlflow, mlflow.pyfunc
@@ -189,8 +160,7 @@ mlflow.set_tracking_uri("http://127.0.0.1:15000")
 model = mlflow.pyfunc.load_model("models:/mi_mortality_voting@champion")
 ```
 
-Логирование финальной модели (важно передать `--metrics-out reports/train_metrics.json`, чтобы не
-перезаписать `reports/final_metrics.json` путём без MLflow):
+Финальную модель логируют так. Важно передать `--metrics-out reports/train_metrics.json`, иначе можно перезаписать `reports/final_metrics.json`.
 
 ```bash
 MLFLOW_TRACKING_URI=http://127.0.0.1:15000 .venv/bin/python scripts/train.py \
@@ -211,10 +181,9 @@ docker build -t mi-mortality-api:1.0.1 -f Dockerfile .
 docker build -t mi-mlflow:latest -f Dockerfile.mlflow .
 ```
 
-`Dockerfile` ставит `libgomp1` (нужен LightGBM/XGBoost), зависимости из `requirements-serve.txt`,
-запускает `uvicorn app.main:app --host 0.0.0.0 --port 8000`.
+`Dockerfile` устанавливает `libgomp1`, без него не работают LightGBM и XGBoost. Зависимости берутся из `requirements-serve.txt`. Процесс запускается командой `uvicorn app.main:app --host 0.0.0.0 --port 8000`.
 
-## Развёртывание в Kubernetes (Docker Desktop)
+## Развёртывание в Kubernetes
 
 ```bash
 kubectl config get-contexts
@@ -233,7 +202,7 @@ kubectl -n mi-mortality rollout status deployment/grafana
 | Prometheus | `prometheus` | 30909 → 9090 | `emptyDir`, конфиг и алерты в ConfigMap |
 | Grafana | `grafana` | 30900 → 3000 | admin/admin, дашборд и datasource через provisioning |
 
-Для локального доступа используются port-forward:
+Для локального доступа поднимают port-forward.
 
 ```bash
 kubectl -n mi-mortality port-forward svc/mi-mortality-api 18000:8000
@@ -244,7 +213,7 @@ kubectl -n mi-mortality port-forward svc/grafana         13000:3000
 
 ## API
 
-Базовый URL при port-forward: `http://127.0.0.1:18000` (Swagger: `/docs`).
+Базовый URL при port-forward – `http://127.0.0.1:18000`. Swagger открыт на `/docs`.
 
 ![alt text](pics/image-3.png)
 
@@ -252,23 +221,20 @@ kubectl -n mi-mortality port-forward svc/grafana         13000:3000
 |---|---|---|
 | GET | `/health` | статус, версия модели, порог, размер окна дрейфа |
 | GET | `/model/info` | SHA модели, порог, метрики теста, пороги дрейфа |
-| POST | `/predict` | предсказание по `features` (необязательный `request_id`) |
-| POST | `/predict/batch` | батч до 200 элементов (`{\"items\": [{\"features\": {...}}, ...]}`) |
-| POST | `/feedback` | истинная метка `true_label` (0/1) для `request_id` |
-| GET | `/drift/summary` | текущий дрейф: PSI/KS по признакам, top-15, флаги |
+| POST | `/predict` | предсказание по `features` и необязательному `request_id` |
+| POST | `/predict/batch` | батч до 200 элементов, формат `{"items": [{"features": {...}}, ...]}` |
+| POST | `/feedback` | истинная метка `true_label` со значением 0 или 1 для `request_id` |
+| GET | `/drift/summary` | текущий дрейф, PSI и KS по признакам, top-15, флаги |
 | GET | `/metrics` | метрики Prometheus |
 
-Особенности `/predict`:
+У `/predict` есть особенности.
 
-- `features` — JSON-объект с исходными признаками; регистр имён важен (`AGE`, `K_BLOOD`, ...).
-  Неизвестный признак или нечисловое значение → `422`.
-- Пропущенные признаки заполняются train-медианами/модами из `artifacts/reference_stats.json`.
-- Производные признаки считаются автоматически: `pulse_pressure = S_AD_ORIT - D_AD_ORIT`,
-  `ast_alt_ratio = AST_BLOOD / ALT_BLOOD`.
-- Ответ: `request_id`, `timestamp`, `prediction` (0/1, `probability >= 0.5`), `probability`,
-  `threshold`, `model_name`, `model_version`, `latency_ms`.
+- `features` – JSON-объект с исходными признаками. Регистр имён важен, например `AGE`, `K_BLOOD`. Неизвестный признак или нечисловое значение дают `422`.
+- Пропущенные признаки заполняются train-медианами и модами из `artifacts/reference_stats.json`.
+- Производные признаки считаются автоматически. `pulse_pressure = S_AD_ORIT - D_AD_ORIT`, `ast_alt_ratio = AST_BLOOD / ALT_BLOOD`.
+- В ответ входят `request_id`, `timestamp`, `prediction` со значением 0 или 1, `probability`, `threshold`, `model_name`, `model_version` и `latency_ms`. Предсказание равно 1, когда `probability >= 0.5`.
 
-Пример:
+Пример запроса.
 
 ```bash
 curl -s -X POST http://127.0.0.1:18000/predict \
@@ -281,6 +247,8 @@ curl -s -X POST http://127.0.0.1:18000/predict \
 
 ![alt text](pics/image-4.png)
 
+Когда истинная метка становится известна, отправляют feedback.
+
 ```bash
 curl -s -X POST http://127.0.0.1:18000/feedback \
   -H 'Content-Type: application/json' \
@@ -289,6 +257,8 @@ curl -s -X POST http://127.0.0.1:18000/feedback \
 
 ![alt text](pics/image-5.png)
 
+Остальные проверочные запросы.
+
 ```bash
 curl -s http://127.0.0.1:18000/health
 curl -s http://127.0.0.1:18000/model/info
@@ -296,19 +266,18 @@ curl -s http://127.0.0.1:18000/drift/summary
 curl -s http://127.0.0.1:18000/metrics
 ```
 
-Логи:
+Логи собираются в двух местах.
 
-- stdout пода (JSON-строки на каждое предсказание и feedback): `kubectl -n mi-mortality logs deploy/mi-mortality-api`.
-- JSONL в PVC: `/data/predictions.jsonl` (request_id, prediction, probability, latency_ms, features)
-  и `/data/feedback.jsonl` (request_id, true_label, prediction, comment).
-- `/feedback` сопоставляет `request_id` с последним предсказанием в памяти (до 5000 записей) и
-  обновляет скользящие `mi_feedback_f1`, `mi_feedback_accuracy` (окно до 200 меток).
+- stdout пода. На каждое предсказание и feedback пишется JSON-строка, смотреть можно через `kubectl -n mi-mortality logs deploy/mi-mortality-api`.
+- JSONL на PVC. `/data/predictions.jsonl` хранит `request_id`, `prediction`, `probability`, `latency_ms` и `features`. В `/data/feedback.jsonl` лежат `request_id`, `true_label`, `prediction` и `comment`.
+
+`/feedback` сопоставляет `request_id` с последним предсказанием в памяти. Хранится до 5000 записей. Скользящие `mi_feedback_f1` и `mi_feedback_accuracy` считаются по окну до 200 меток.
 
 ## Мониторинг
 
 ### Prometheus
 
-Scrape каждые 5 c: `mi-mortality-api:8000/metrics` (+ сам Prometheus). Проверка:
+Prometheus опрашивает API каждые 5 c. Цель – `mi-mortality-api:8000/metrics`. Собственные метрики Prometheus тоже собирает. Проверка выглядит так.
 
 ```bash
 curl -s http://127.0.0.1:19090/api/v1/targets
@@ -316,82 +285,62 @@ curl -s http://127.0.0.1:19090/api/v1/alerts
 curl -s http://127.0.0.1:19090/api/v1/rules
 ```
 
-Ключевые метрики:
+Основные метрики сервиса.
 
-- HTTP: `mi_requests_total{method,endpoint,status}`, `mi_request_duration_seconds`,
-  `mi_requests_in_progress`.
-- Модель: `mi_predictions_total{prediction}`, `mi_prediction_probability`,
-  `mi_prediction_errors_total`, `mi_model_loaded`.
-- Дрейф: `mi_drift_detected`, `mi_drift_max_psi`, `mi_drifted_features_count`,
-  `mi_drift_moderate_features_count`, `mi_drifted_features_share`, `mi_drift_window_rows`,
-  `mi_drift_last_update_timestamp_seconds`.
-- Обратная связь: `mi_feedback_total{true_label}`, `mi_feedback_matched_total`, `mi_feedback_f1`,
-  `mi_feedback_accuracy`, `mi_feedback_labeled_total`, `mi_feedback_f1_baseline`.
+- HTTP. Метрики `mi_requests_total{method,endpoint,status}`, `mi_request_duration_seconds`, `mi_requests_in_progress`.
+- Модель. Метрики `mi_predictions_total{prediction}`, `mi_prediction_probability`, `mi_prediction_errors_total`, `mi_model_loaded`.
+- Дрейф. Метрики `mi_drift_detected`, `mi_drift_max_psi`, `mi_drifted_features_count`, `mi_drift_moderate_features_count`, `mi_drifted_features_share`, `mi_drift_window_rows`, `mi_drift_last_update_timestamp_seconds`.
+- Обратная связь. Метрики `mi_feedback_total{true_label}`, `mi_feedback_matched_total`, `mi_feedback_f1`, `mi_feedback_accuracy`, `mi_feedback_labeled_total`, `mi_feedback_f1_baseline`.
 
 ![alt text](pics/image-1.png)
 
-Алерты (`k8s/30-prometheus-config.yaml`):
+Правила алертов лежат в `k8s/30-prometheus-config.yaml`.
 
 | Alert | Условие | `for` | Retrain candidate |
 |---|---|---|---|
-| `MIMortalityAPIDown` | `up{job="mi-mortality-api"} == 0` | 30s | — |
-| `MIMortalityHighErrorRate` | доля 5xx > 5% за 2m | 1m | — |
-| `MIMortalityHighLatencyP95` | p95 `/predict` > 0.5 s | 2m | — |
-| `MIMortalityDataDriftDetected` | `mi_drift_detected == 1` и окно ≥ 100 | 1m | да |
+| `MIMortalityAPIDown` | `up{job="mi-mortality-api"} == 0` | 30s | – |
+| `MIMortalityHighErrorRate` | доля 5xx выше 5% за 2m | 1m | – |
+| `MIMortalityHighLatencyP95` | p95 `/predict` выше 0.5 s | 2m | – |
+| `MIMortalityDataDriftDetected` | `mi_drift_detected == 1` и окно не меньше 100 | 1m | да |
 | `MIMortalityHighMaxPSI` | `mi_drift_max_psi > 0.25` | 1m | да |
-| `MIMortalityLowFeedbackF1` | ≥ 100 размеченных меток и `mi_feedback_f1 < 0.5457` (baseline 0.5957 − 0.05) | 5m | да |
+| `MIMortalityLowFeedbackF1` | ≥ 100 размеченных меток и `mi_feedback_f1 < 0.5457`; baseline 0.5957 – 0.05 | 5m | да |
 
 ![alt text](pics/image-2.png)
 
 ### Grafana
 
-- URL: `http://127.0.0.1:13000`, логин `admin` / `admin`.
-- Datasource `Prometheus` (`http://prometheus:9090`) и дашборд `MI Mortality Service Monitoring`
-  (uid `mi-mortality-service`, 20 панелей) монтируются из ConfigMap.
-- Панели: API up, доля ошибок 5xx, RPS по статусам, квантили задержки, ошибки модели,
-  распределение предсказаний и вероятностей, счётчики feedback, дрейф (detected, max PSI, окно,
-  количество дрейфующих признаков), скользящий F1 на feedback против baseline, число размеченных
-  меток, блок с условиями переобучения.
+UI открывается на `http://127.0.0.1:13000`, логин `admin`, пароль `admin`. Datasource `Prometheus` с адресом `http://prometheus:9090` и дашборд `MI Mortality Service Monitoring` с uid `mi-mortality-service` монтируются из ConfigMap. В дашборде 20 панелей.
+
+На панелях видны доступность API, доля ошибок 5xx, RPS по статусам и квантили задержки. Есть ошибки модели, распределение предсказаний и вероятностей, счётчики feedback. Отдельный блок показывает дрейф – флаг detected, max PSI, окно и число дрейфующих признаков. Ещё есть скользящий F1 на feedback против baseline, число размеченных меток и условия переобучения.
 
 ![alt text](pics/image.png)
 
-***Все составляющие домашней работы запускаются на локальной машине – график выглядит равно т.к. ноутбук иногда уходил в сон.
+Все компоненты запущены на локальной машине. На графике есть ровные участки, потому что ноутбук иногда уходил в сон.
 
 ### Дрейф данных
 
-Реализован в `src/mi_mortality/drift.py` (Evidently 0.7.23 несовместима с pandas 3.1.2):
+Дрейф считается в `src/mi_mortality/drift.py`. Библиотека Evidently 0.7.23 несовместима с pandas 3.1.2, поэтому расчёт сделан свой.
 
-- Reference — подготовленное train-представление (`artifacts/reference_train.csv`, без NaN);
-  скользящее окно последних 200 предсказаний, расчёт со 100 строк (`DRIFT_MIN_WINDOW`).
-- Числовые признаки: PSI по 5 бинам + KS (`scipy.stats.ks_2samp`).
-- Категориальные: редкие категории (<2%) объединяются в `__other__`, `1`/`1.0`/`"1.0"` — один ключ,
-  аддитивное сглаживание Jeffreys (alpha=0.5), NaN — отдельная категория.
-- Пороги: major PSI ≥ 0.25, moderate PSI ≥ 0.10, доля moderate ≥ 0.20;
-  `drift_detected = (major_count > 0) or (moderate_share >= 0.20)`.
+- Reference – подготовленный train в `artifacts/reference_train.csv`, без NaN. Скользящее окно берёт последние 200 предсказаний. Расчёт стартует со 100 строк, это `DRIFT_MIN_WINDOW`.
+- Числовые признаки. Считаются PSI по 5 бинам и KS через `scipy.stats.ks_2samp`.
+- Категориальные признаки. Редкие категории с долей меньше 2% объединяются в `__other__`. Значения `1`, `1.0` и `"1.0"` считаются одним ключом. Используется аддитивное сглаживание Jeffreys с `alpha=0.5`. NaN вынесен в отдельную категорию.
+- Пороги такие. Major PSI ≥ 0.25, moderate PSI ≥ 0.10. Если доля moderate достигает 0.20, это тоже дрейф. Флаг считается как `drift_detected = (major_count > 0) or (moderate_share >= 0.20)`.
 
 ### Условия переобучения
 
-Переобучение запускается при любом из условий:
+Переобучение запускают при одном из условий.
 
-1. **Дрейф данных**: `mi_drift_detected == 1` при окне ≥ 100 (алерты `MIMortalityDataDriftDetected`,
-   `MIMortalityHighMaxPSI`).
-2. **Падение качества на feedback**: ≥ 100 размеченных меток в окне (до 200) и `mi_feedback_f1 < 0.5457`
-   (baseline − 0.05; алерт `MIMortalityLowFeedbackF1`).
-3. **Инцидент с сервисом**: доля 5xx > 5% за 1m или p95 `/predict` > 0.5 s за 2m — сначала разбор
-   инцидента; переобучение только если причина связана с моделью/данными.
+1. **Дрейф данных.** `mi_drift_detected == 1` при окне не меньше 100. Срабатывают алерты `MIMortalityDataDriftDetected` и `MIMortalityHighMaxPSI`.
+2. **Падение качества на feedback.** В окне до 200 меток накоплено минимум 100 размеченных. При `mi_feedback_f1 < 0.5457` срабатывает алерт `MIMortalityLowFeedbackF1`. Порог равен baseline минус 0.05.
+3. **Инцидент с сервисом.** Доля 5xx выше 5% за 1m или p95 `/predict` выше 0.5 s за 2m. Сначала разбирают инцидент. Переобучение нужно только тогда, когда причина связана с моделью или данными.
 
-Quality gate кандидата: падение F1 ≤ 0.02 и ROC-AUC ≤ 0.01 относительно baseline; иначе кандидат
-отклоняется, production-модель не меняется. Сценарий проверен на двух прогонах
-(`reports/retrain_metrics_rejected_feedback.json` — rejected, `reports/retrain_metrics.json` — accepted).
+Кандидат проходит quality gate. Падение F1 должно быть не больше 0.02, падение ROC-AUC – не больше 0.01. Иначе кандидат отклоняется, production-модель остаётся прежней. Сценарий проверен на двух прогонах. Отчёт по отклонённому кандидату лежит в `reports/retrain_metrics_rejected_feedback.json`, по принятому – в `reports/retrain_metrics.json`.
 
 ### Сценарий обновления модели
 
-1. **Триггер.** Сработал один из алертов `MIMortalityDataDriftDetected`, `MIMortalityHighMaxPSI`
-   (`mi_drift_detected == 1`, окно ≥ 100) или `MIMortalityLowFeedbackF1` (`mi_feedback_f1 < 0.5457`
-   при ≥ 100 размеченных метках). Проверяем `/drift/summary`, логи и Grafana; убеждаемся, что
-   причина связана с данными/качеством модели, а не с инфраструктурой.
+1. **Триггер.** Сработал один из алертов `MIMortalityDataDriftDetected`, `MIMortalityHighMaxPSI` или `MIMortalityLowFeedbackF1`. Для дрейфа нужно `mi_drift_detected == 1` и окно не меньше 100. Для качества нужен `mi_feedback_f1 < 0.5457` при минимум 100 размеченных метках. Проверяют `/drift/summary`, логи и Grafana. Нужно убедиться, что причина связана с данными или качеством модели. Проблемы инфраструктуры переобучением не лечатся.
 
-2. **Сбор обратной связи.** Забираем JSONL с PVC (не из `kubectl logs`) и собираем обучающий CSV:
+2. **Сбор обратной связи.** JSONL забирают с PVC. `kubectl logs` для этого не подходит. Затем собирают обучающий CSV.
 
 ```bash
 pod=$(kubectl -n mi-mortality get pod -l app=mi-mortality-api -o jsonpath='{.items[0].metadata.name}')
@@ -405,8 +354,7 @@ kubectl -n mi-mortality exec "$pod" -- cat /data/feedback.jsonl    > data/logs/f
   --out data/feedback/retrain_feedback.csv
 ```
 
-3. **Переобучение без promotion.** Feedback-строки добавляются только в train,
-   тест остаётся исходным hold-out:
+3. **Переобучение без promotion.** Сначала проверяют кандидата. Feedback-строки добавляются только в train. Тест остаётся исходным hold-out из 340 строк.
 
 ```bash
 MLFLOW_TRACKING_URI=http://127.0.0.1:15000 .venv/bin/python scripts/retrain.py \
@@ -415,26 +363,25 @@ MLFLOW_TRACKING_URI=http://127.0.0.1:15000 .venv/bin/python scripts/retrain.py \
   --metrics-out reports/retrain_metrics.json
 ```
 
-   Смотрим отчёт:
+После запуска смотрят отчёт.
 
 ```bash
 .venv/bin/python -c "import json; r=json.load(open('reports/retrain_metrics.json')); print('accepted=', r['accepted'], 'promoted=', r['promoted'], 'feedback_rows=', r['extra_feedback_rows'], 'new=', r['new_metrics'], 'gate=', r['gate'])"
 ```
 
-   Gate: `F1_new >= F1_baseline - 0.02` и `ROC-AUC_new >= ROC-AUC_baseline - 0.01`
-   (`--max-f1-drop`, `--max-roc-auc-drop`). При `accepted: false` production-модель не меняется —
-   кандидат остаётся для анализа, нужно накопить более репрезентативный feedback или пересмотреть
-   данные/параметры.
+Gate проверяет два условия. `F1_new >= F1_baseline - 0.02` и `ROC-AUC_new >= ROC-AUC_baseline - 0.01`. Пороги меняются флагами `--max-f1-drop` и `--max-roc-auc-drop`. Если `accepted` равен `false`, production-модель не меняется. Кандидат остаётся для анализа. Нужно накопить более репрезентативный feedback или пересмотреть данные и параметры.
 
-4. **Бэкап и promotion.** Только при `accepted: true`: сохраняем текущие production-файлы и
-   повторяем запуск с `--promote` (скрипт копирует кандидата в production и обновляет метаданные,
-   включая `production_model_sha256`, `metrics_test_threshold_0.5` и блок `retrained`):
+4. **Бэкап и promotion.** Делают только при `accepted=true`. Сначала сохраняют текущие production-файлы.
 
 ```bash
 mkdir -p models/backup
 cp -p models/mi_mortality_model.joblib models/backup/mi_mortality_model_pre_retrain.joblib
 cp -p models/mi_mortality_metadata.json models/backup/mi_mortality_metadata_pre_retrain.json
+```
 
+Потом повторяют запуск с `--promote`. Скрипт копирует кандидата в production и обновляет метаданные. Меняются `production_model_sha256`, `metrics_test_threshold_0.5` и блок `retrained`.
+
+```bash
 MLFLOW_TRACKING_URI=http://127.0.0.1:15000 .venv/bin/python scripts/retrain.py \
   --feedback-csv data/feedback/retrain_feedback.csv \
   --reason "drift/feedback $(date -u +%F)" \
@@ -442,9 +389,7 @@ MLFLOW_TRACKING_URI=http://127.0.0.1:15000 .venv/bin/python scripts/retrain.py \
   --metrics-out reports/retrain_metrics.json
 ```
 
-   Run и артефакт кандидата логируются в MLflow-эксперимент `mi_mortality_retraining`. Сам
-   `retrain.py` не создаёт новую версию registered model (это отдельный ручной шаг при
-   необходимости).
+Run и артефакт кандидата попадают в MLflow-эксперимент `mi_mortality_retraining`. Новую версию registered model `retrain.py` не создаёт. Для этого нужен отдельный ручной шаг.
 
 5. **Проверка новой production-модели.**
 
@@ -460,27 +405,22 @@ print("metrics:", m.get("metrics_test_threshold_0.5"))
 PY
 ```
 
-   `evaluate.py` должен подтвердить совпадение с обновлёнными метаданными, SHA модели — совпасть с
-   `production_model_sha256`. **После promotion не запускать `dvc repro`**, пока `dvc.yaml` не
-   обновлён под feedback-датасет: стадия `train` обучает на `MI.data` и перезапишет production.
+`evaluate.py` должен подтвердить совпадение с обновлёнными метаданными. SHA модели должен совпасть с `production_model_sha256`. После promotion нельзя запускать `dvc repro`, пока `dvc.yaml` не обновлён под feedback-датасет. Стадия `train` обучает на `MI.data` и перезапишет production.
 
-6. **Сборка нового образа.** Docker Desktop Kubernetes кэширует образ по тегу, поэтому тег
-   обязательно новый (например `1.0.2`):
+6. **Сборка нового образа.** Docker Desktop Kubernetes кэширует образ по тегу. Поэтому тег обязательно новый, например `1.0.2`.
 
 ```bash
 docker build -t mi-mortality-api:1.0.2 -f Dockerfile .
 ```
 
-   В `k8s/20-model-api.yaml` заменить `image: mi-mortality-api:1.0.1` на
-   `image: mi-mortality-api:1.0.2` и применить:
+В `k8s/20-model-api.yaml` меняют `image: mi-mortality-api:1.0.1` на `image: mi-mortality-api:1.0.2`. Затем манифест применяют.
 
 ```bash
 kubectl apply -f k8s/20-model-api.yaml
 kubectl -n mi-mortality rollout status deployment/mi-mortality-api --timeout=120s
 ```
 
-7. **Smoke-проверка после rollout.** Под перезапускается, старый port-forward умирает; запускаем
-   заново и проверяем:
+7. **Smoke-проверка после rollout.** Под перезапускается, поэтому старый port-forward умирает. Его запускают заново.
 
 ```bash
 pkill -f 'port-forward svc/mi-mortality-api' || true
@@ -493,12 +433,11 @@ curl -s -X POST http://127.0.0.1:18000/predict \
   -d '{"features": {"AGE": 60, "SEX": 1, "K_BLOOD": 5.0}}'
 ```
 
-   В `/model/info` `model_sha256` должен соответствовать новой production-модели. In-memory окно
-   дрейфа и feedback очищаются при рестарте пода; JSONL на PVC сохраняются.
+В `/model/info` поле `model_sha256` должно соответствовать новой production-модели. In-memory окно дрейфа и feedback очищаются при рестарте пода. JSONL на PVC сохраняются.
 
 8. **Откат.**
 
-   - Плохой релиз образа (ошибки/деградация после `apply`):
+- Плохой релиз образа. Если после `apply` появились ошибки или деградация, откатывают deployment.
 
 ```bash
 kubectl -n mi-mortality rollout undo deployment/mi-mortality-api
@@ -506,16 +445,12 @@ kubectl -n mi-mortality rollout status deployment/mi-mortality-api
 kubectl -n mi-mortality rollout history deployment/mi-mortality-api
 ```
 
-   - Плохая модель: восстановить `models/backup/mi_mortality_model_pre_retrain.joblib` и
-     `models/backup/mi_mortality_metadata_pre_retrain.json`, пересобрать образ с новым тегом и
-     раскатить. Эталонная production-модель ДЗ 1: SHA-256
-     `bc1dde0fd081f0aeecf2a7c6c861b9831fe55eccbf8f7bbf61f8d0456d2cb01e`.
+- Плохая модель. Восстанавливают `models/backup/mi_mortality_model_pre_retrain.joblib` и `models/backup/mi_mortality_metadata_pre_retrain.json`. Потом пересобирают образ с новым тегом и раскатывают. Эталонная production-модель ДЗ 1 имеет SHA-256 `bc1dde0fd081f0aeecf2a7c6c861b9831fe55eccbf8f7bbf61f8d0456d2cb01e`.
 
-   - Откат алиаса MLflow на предыдущую зарегистрированную версию (если новая версия создавалась):
+- Алиас MLflow. Если создавалась новая зарегистрированная версия, алиас `champion` возвращают на предыдущую.
 
 ```python
 from mlflow import MlflowClient
 c = MlflowClient(tracking_uri="http://127.0.0.1:15000")
 c.set_registered_model_alias("mi_mortality_voting", "champion", "1")
 ```
-
