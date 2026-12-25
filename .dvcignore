@@ -1,0 +1,11 @@
+.venv/
+dvc_remote/
+mlruns/
+mlflow.db
+mlartifacts/
+data/logs/
+data/feedback/
+.DS_Store
+__pycache__/
+*.pyc
+.pytest_cache/
