@@ -152,7 +152,7 @@ kubectl -n mi-mortality port-forward svc/mlflow 15000:5000
 - `mi_mortality_experiments` – 6 кандидатов и Voting soft из `scripts/run_experiments.py`. Сравнение сохранено в `reports/experiments_mlflow_runs.json`.
 - `mi_mortality_retraining` – запуски `scripts/retrain.py`. В run пишутся новые и базовые метрики, gate, число feedback-строк и артефакт кандидата.
 
-Зарегистрированная модель называется `mi_mortality_voting`. В текущем кластере активна версия 1 в статусе `READY`, алиас `champion` указывает на неё. Повторный запуск `scripts/train.py` создаст следующую версию. Загрузка выглядит так.
+Зарегистрированная модель называется `mi_mortality_voting`. Актуальная версия в статусе `READY` назначается алиасом `champion`. Номер версии можно посмотреть в MLflow UI или через `MlflowClient`. Повторный запуск `scripts/train.py` создаст следующую версию. Загрузка выглядит так.
 
 ```python
 import mlflow, mlflow.pyfunc
